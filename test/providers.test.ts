@@ -17,6 +17,7 @@ interface CapturedRequest {
 }
 
 const FIRST = 0;
+const ONE_REQUEST = 1;
 const LONG_QUERY_LENGTH = 200;
 const MAX_QUERY_LENGTH = 128;
 const SECOND = 1;
@@ -33,7 +34,8 @@ const mockFetch = (...responses: unknown[]): CapturedRequest[] => {
       headers: init.headers as Record<string, string>,
       url,
     });
-    return Response.json(responses.shift());
+    const next = responses.shift();
+    return next instanceof Response ? next : Response.json(next);
   }) as typeof fetch;
   return requests;
 };
@@ -163,7 +165,160 @@ describe("Z.ai web search", () => {
   });
 });
 
+const nativeResults = (content: string): string =>
+  JSON.stringify({
+    results: [
+      {
+        content,
+        time: { published: "2026-10-22" },
+        title: "Bun",
+        url: "https://bun.sh",
+      },
+    ],
+  });
+
+const responsesBody = (text: string): Record<string, unknown> => ({
+  id: "resp_1",
+  object: "response",
+  output: [
+    {
+      content: [{ text, type: "output_text" }],
+      role: "assistant",
+      type: "message",
+    },
+  ],
+});
+
+const deepSeekSearchAPIResponse = {
+  results: [
+    {
+      date: "2026-10-22T00:00:00Z",
+      snippet: "Short",
+      title: "Bun",
+      url: "https://bun.sh",
+    },
+  ],
+};
+
 describe("DeepSeek web search", () => {
+  test("uses model-native server tools for deepseek-flash", async () => {
+    const requests = mockFetch({
+      choices: [
+        {
+          message: {
+            content:
+              '{"results":[{"url":"https://bun.sh","title":"Bun","content":"Native summary","time":{"published":"2026-10-22"}}]}',
+          },
+        },
+      ],
+    });
+
+    const results = await executeDeepSeekSearch(
+      { apiKey: "key", model: "deepseek-flash" },
+      "q".repeat(LONG_QUERY_LENGTH),
+      signal,
+    );
+
+    expect(requests[FIRST]?.url).toBe("https://api.deepseek.com/chat/completions");
+    expect(requests[FIRST]?.body.model).toBe("deepseek-flash");
+    expect(requests[FIRST]?.body.tools).toEqual([
+      { type: "deepseek_web_search" },
+      { type: "deepseek_read_url" },
+    ]);
+    expect(results).toEqual([
+      {
+        content: "Native summary",
+        time: { published: PUBLISHED },
+        title: "Bun",
+        url: "https://bun.sh",
+      },
+    ]);
+  });
+
+  test("falls back to the Search API when flash native search fails", async () => {
+    const requests = mockFetch(new Response("upstream failure", { status: 500 }), {
+      ...deepSeekSearchAPIResponse,
+    });
+
+    const results = await executeDeepSeekSearch(
+      { apiKey: "key", model: "deepseek-flash" },
+      "query",
+      signal,
+    );
+
+    expect(requests.length).toBe(TWO_REQUESTS);
+    expect(requests[FIRST]?.url).toBe("https://api.deepseek.com/chat/completions");
+    expect(requests[SECOND]?.url).toBe("https://api.deepseek.com/v1/tools/search");
+    expect(results).toEqual([
+      {
+        content: "Short",
+        time: { published: PUBLISHED },
+        title: "Bun",
+        url: "https://bun.sh",
+      },
+    ]);
+  });
+
+  test("uses the Responses API web_search tool for deepseek-v4-pro", async () => {
+    const requests = mockFetch(responsesBody(nativeResults("Pro summary")));
+
+    const results = await executeDeepSeekSearch(
+      { apiKey: "key", model: "deepseek-v4-pro" },
+      "query",
+      signal,
+    );
+
+    expect(requests[FIRST]?.url).toBe("https://api.deepseek.com/responses");
+    expect(requests[FIRST]?.body.model).toBe("deepseek-v4-pro");
+    expect(requests[FIRST]?.body.tools).toEqual([{ type: "web_search" }]);
+    expect(results).toEqual([
+      {
+        content: "Pro summary",
+        time: { published: PUBLISHED },
+        title: "Bun",
+        url: "https://bun.sh",
+      },
+    ]);
+  });
+
+  test("falls back to the Search API when pro native search fails", async () => {
+    // Use a non-retried status so the SDK does not consume the fallback response.
+    const requests = mockFetch(new Response("upstream failure", { status: 400 }), {
+      ...deepSeekSearchAPIResponse,
+    });
+
+    const results = await executeDeepSeekSearch(
+      { apiKey: "key", baseURL: "https://api.deepseek.com/v1/", model: "deepseek-v4-pro" },
+      "query",
+      signal,
+    );
+
+    expect(requests.length).toBe(TWO_REQUESTS);
+    expect(requests[FIRST]?.url).toBe("https://api.deepseek.com/responses");
+    expect(requests[SECOND]?.url).toBe("https://api.deepseek.com/v1/tools/search");
+    expect(results).toEqual([
+      {
+        content: "Short",
+        time: { published: PUBLISHED },
+        title: "Bun",
+        url: "https://bun.sh",
+      },
+    ]);
+  });
+
+  test("uses the Search API for models outside the native allowlist", async () => {
+    const requests = mockFetch({ ...deepSeekSearchAPIResponse });
+
+    await executeDeepSeekSearch(
+      { apiKey: "key", model: "deepseek-flash-experimental" },
+      "query",
+      signal,
+    );
+
+    expect(requests.length).toBe(ONE_REQUEST);
+    expect(requests[FIRST]?.url).toBe("https://api.deepseek.com/v1/tools/search");
+  });
+
   test("maps the long summary and truncates long queries", async () => {
     const requests = mockFetch({
       results: [
@@ -178,7 +333,7 @@ describe("DeepSeek web search", () => {
     });
 
     const results = await executeDeepSeekSearch(
-      { apiKey: "key", baseURL: "https://api.deepseek.com/v1/", model: "deepseek-v4-pro" },
+      { apiKey: "key", baseURL: "https://api.deepseek.com/v1/", model: "deepseek-chat" },
       "q".repeat(LONG_QUERY_LENGTH),
       signal,
     );

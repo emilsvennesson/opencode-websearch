@@ -27,7 +27,7 @@ The latest release is Bun v1.4.4, marked "Latest" and tagged bun-v1.4.4. Earlier
 | xAI (Grok)       | Responses API `web_search`                                        |
 | Moonshot (Kimi)  | Web Search Pro API                                                |
 | Z.ai (GLM)       | Web Search API, with an API key or the Coding Plan                |
-| DeepSeek         | Search API                                                        |
+| DeepSeek         | `deepseek-flash` native `deepseek_web_search` / `deepseek_read_url`; `deepseek-v4-pro` native `web_search` on the Responses API; both fall back to the Search API, other models use the Search API |
 | OpenCode Go      | Claude, GPT, Grok, and Kimi models only ([details](#opencode-go)) |
 
 ## Install
