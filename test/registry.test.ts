@@ -44,6 +44,23 @@ describe("V2 provider detection", () => {
     expect(detectProviderType({ id: "deepseek", package: "" })).toBe("deepseek");
   });
 
+  test("detects Google Gemini by ID and package", () => {
+    expect(detectProviderType({ id: "google", package: "" })).toBe("gemini");
+    expect(detectProviderType({ id: "gemini", package: "" })).toBe("gemini");
+    expect(
+      detectProviderType({ id: "custom-model", package: "@opencode/ai/providers/google" }),
+    ).toBe("gemini");
+    expect(detectProviderType({ id: "custom-model", package: "aisdk:@ai-sdk/google" })).toBe(
+      "gemini",
+    );
+  });
+
+  test("does not treat Vertex as Gemini", () => {
+    expect(
+      detectProviderType({ id: "google-vertex", package: "@opencode/ai/providers/google-vertex" }),
+    ).toBeNull();
+  });
+
   test("does not infer a provider from a generic compatible package", () => {
     expect(
       detectProviderType({

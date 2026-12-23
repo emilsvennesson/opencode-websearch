@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import { executeSearch as executeDeepSeekSearch } from "../src/providers/deepseek/index.js";
+import { executeSearch as executeGeminiSearch } from "../src/providers/gemini/index.js";
 import { executeKimiSearch } from "../src/providers/opencode-go/kimi.js";
 import {
   executeSearch as executeOpenCodeGoSearch,
@@ -160,6 +161,80 @@ describe("Z.ai web search", () => {
     expect(results).toEqual([
       { content: "Summary", time: { published: PUBLISHED }, title: "Bun", url: "https://bun.sh" },
     ]);
+  });
+});
+
+describe("Gemini web search", () => {
+  test("maps grounding chunks and supports to native results", async () => {
+    const requests = mockFetch({
+      candidates: [
+        {
+          content: { parts: [{ text: "The latest Bun is 1.5.0." }] },
+          groundingMetadata: {
+            groundingChunks: [
+              { web: { title: "github.com", uri: "https://vertexaisearch.example/1" } },
+              { web: { title: "bun.com", uri: "https://vertexaisearch.example/2" } },
+            ],
+            groundingSupports: [
+              {
+                groundingChunkIndices: [FIRST],
+                segment: { text: "The latest Bun is 1.5.0." },
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const results = await executeGeminiSearch(
+      { apiKey: "key", model: "gemini-3.5-flash-lite" },
+      "bun latest release",
+      signal,
+    );
+
+    expect(requests[FIRST]?.url).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+    );
+    expect(requests[FIRST]?.headers["x-goog-api-key"]).toBe("key");
+    expect(requests[FIRST]?.body).toMatchObject({ tools: [{ googleSearch: {} }] });
+    expect(results).toEqual([
+      {
+        content: "The latest Bun is 1.5.0.",
+        time: {},
+        title: "github.com",
+        url: "https://vertexaisearch.example/1",
+      },
+      {
+        content: "The latest Bun is 1.5.0.",
+        time: {},
+        title: "bun.com",
+        url: "https://vertexaisearch.example/2",
+      },
+    ]);
+  });
+
+  test("uses a custom base URL and strips a trailing /v1", async () => {
+    const requests = mockFetch({ candidates: [] });
+
+    const results = await executeGeminiSearch(
+      { apiKey: "key", baseURL: "https://gateway.example.com/v1", model: "gemini-3.5-flash" },
+      "query",
+      signal,
+    );
+
+    expect(requests[FIRST]?.url).toBe(
+      "https://gateway.example.com/models/gemini-3.5-flash:generateContent",
+    );
+    expect(results).toEqual([]);
+  });
+
+  test("throws the API message on a failed response", async () => {
+    globalThis.fetch = (async () =>
+      Response.json({ error: { message: "quota exceeded" } }, { status: 429 })) as typeof fetch;
+
+    await expect(
+      executeGeminiSearch({ apiKey: "key", model: "gemini-3.5-flash" }, "query", signal),
+    ).rejects.toThrow("429 quota exceeded");
   });
 });
 

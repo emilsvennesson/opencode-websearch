@@ -5,6 +5,7 @@ import { executeSearch as executeAnthropicSearch } from "./anthropic/index.js";
 import { executeSearch as executeChatGPTSearch } from "./chatgpt/index.js";
 import { executeSearch as executeCopilotSearch } from "./copilot/index.js";
 import { executeSearch as executeDeepSeekSearch } from "./deepseek/index.js";
+import { executeSearch as executeGeminiSearch } from "./gemini/index.js";
 import { executeSearch as executeMoonshotSearch } from "./moonshot/index.js";
 import { executeSearch as executeOpenAISearch } from "./openai/index.js";
 import { executeSearch as executeOpenCodeGoSearch } from "./opencode-go/index.js";
@@ -41,6 +42,7 @@ const PROVIDER_ADAPTERS: Record<ProviderType, ProviderAdapter> = {
   chatgpt: { label: "ChatGPT", search: modelSearch(executeChatGPTSearch) },
   copilot: { label: "GitHub Copilot", search: modelSearch(executeCopilotSearch) },
   deepseek: { label: "DeepSeek", search: executeDeepSeekSearch },
+  gemini: { label: "Gemini", search: executeGeminiSearch },
   moonshot: { label: "Moonshot", search: executeMoonshotSearch },
   openai: { label: "OpenAI", search: modelSearch(executeOpenAISearch) },
   "opencode-go": { label: "OpenCode Go", search: executeOpenCodeGoSearch },

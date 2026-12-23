@@ -46,6 +46,7 @@ type ProviderType =
   | "chatgpt"
   | "copilot"
   | "deepseek"
+  | "gemini"
   | "moonshot"
   | "openai"
   | "opencode-go"
