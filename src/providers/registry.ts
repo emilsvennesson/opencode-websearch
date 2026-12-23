@@ -5,7 +5,9 @@ import { ProviderData, ProviderModel, ScannableProviderType } from "../types.js"
 const PROVIDER_TYPES_BY_ID: Record<string, ScannableProviderType> = {
   anthropic: "anthropic",
   deepseek: "deepseek",
+  gemini: "gemini",
   "github-copilot": "copilot",
+  google: "gemini",
   moonshotai: "moonshot",
   "moonshotai-cn": "moonshot",
   openai: "openai",
@@ -19,11 +21,13 @@ const PROVIDER_TYPES_BY_ID: Record<string, ScannableProviderType> = {
 const PACKAGE_TO_TYPE: Record<string, ScannableProviderType> = {
   "@opencode/ai/providers/anthropic": "anthropic",
   "@opencode/ai/providers/anthropic-compatible": "anthropic",
+  "@opencode/ai/providers/google": "gemini",
   "@opencode/ai/providers/moonshot": "moonshot",
   "@opencode/ai/providers/openai": "openai",
   "@opencode/ai/providers/xai": "xai",
   "aisdk:@ai-sdk/anthropic": "anthropic",
   "aisdk:@ai-sdk/github-copilot": "copilot",
+  "aisdk:@ai-sdk/google": "gemini",
   "aisdk:@ai-sdk/openai": "openai",
   "aisdk:@ai-sdk/xai": "xai",
 };

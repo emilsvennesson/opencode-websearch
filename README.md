@@ -25,6 +25,7 @@ The latest release is Bun v1.4.4, marked "Latest" and tagged bun-v1.4.4. Earlier
 | OpenAI / ChatGPT | Responses API `web_search`                                        |
 | GitHub Copilot   | Responses API `web_search`                                        |
 | xAI (Grok)       | Responses API `web_search`                                        |
+| Google (Gemini)  | `googleSearch` grounding; returns the model's sourced answer      |
 | Moonshot (Kimi)  | Web Search Pro API                                                |
 | Z.ai (GLM)       | Web Search API, with an API key or the Coding Plan                |
 | DeepSeek         | Search API                                                        |

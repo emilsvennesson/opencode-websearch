@@ -150,7 +150,7 @@ const loadResolutions = async (
 // ── Errors ─────────────────────────────────────────────────────────────
 
 const formatNoProviderError = (): string =>
-  `Error: websearch requires an Anthropic, OpenAI, Moonshot, xAI, Z.ai, DeepSeek, OpenCode Go, or GitHub Copilot provider.
+  `Error: websearch requires an Anthropic, OpenAI, Gemini, Moonshot, xAI, Z.ai, DeepSeek, OpenCode Go, or GitHub Copilot provider.
 
 No supported provider credentials were found. Connect a supported provider with /connect, or configure its API key and reload OpenCode.`;
 
